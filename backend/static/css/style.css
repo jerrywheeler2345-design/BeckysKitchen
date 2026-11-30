@@ -1190,3 +1190,83 @@ body {
     padding: 20px;
   }
 }
+
+/* ================================
+   FLASH MESSAGES
+================================ */
+
+.flash-messages {
+  width: 100%;
+  max-width: 600px;
+  margin: 20px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flash-message {
+  padding: 14px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 4px solid;
+  animation: slideDown 0.4s ease;
+}
+
+/* SUCCESS MESSAGE */
+.flash-message.success {
+  background-color: #e8f7ed;
+  color: #207443;
+  border-color: #28a745;
+}
+
+/* ERROR / DANGER MESSAGE */
+.flash-message.error,
+.flash-message.danger {
+  background-color: #fdecec;
+  color: #b42318;
+  border-color: #dc3545;
+}
+
+/* WARNING MESSAGE */
+.flash-message.warning {
+  background-color: #fff7e6;
+  color: #946200;
+  border-color: #ffc107;
+}
+
+/* INFORMATION MESSAGE */
+.flash-message.info {
+  background-color: #eaf4ff;
+  color: #175cd3;
+  border-color: #0d6efd;
+}
+
+/* ANIMATION */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MOBILE RESPONSIVENESS */
+@media (max-width: 600px) {
+  .flash-messages {
+    width: 95%;
+    margin: 15px auto;
+  }
+
+  .flash-message {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+}

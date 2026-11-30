@@ -1,4 +1,5 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %} 
+{% block content %}
 
 <div class="admin-menu-page">
   <!-- Sidebar -->
@@ -13,7 +14,7 @@
 
       <a href="/admin/orders"> <span>📦</span> Orders </a>
 
-      <a href="/admin/menu" class="active"> <span>🍽️</span> Menu </a>
+      <a href="{{ url_for('menu') }}" class="active"> <span>🍽️</span> Menu </a>
 
       <a href="/admin/customers"> <span>👥</span> Customers </a>
 
@@ -27,7 +28,7 @@
 
   <!-- Main Content -->
   <main class="admin-menu-main">
-    <!-- Top Header -->
+    <!-- Header -->
     <header class="admin-menu-header">
       <div>
         <h1>Menu Management</h1>
@@ -36,6 +37,7 @@
 
       <div class="admin-profile">
         <div class="admin-avatar">B</div>
+
         <div>
           <strong>Admin</strong>
           <small>BeckysKitchen</small>
@@ -43,10 +45,17 @@
       </div>
     </header>
 
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %} {% if
+    messages %} {% for category, message in messages %}
+    <div class="flash-message {{ category }}">{{ message }}</div>
+    {% endfor %} {% endif %} {% endwith %}
+
     <!-- Statistics -->
     <section class="menu-stats">
       <div class="menu-stat-card">
         <div class="stat-icon orange">🍽️</div>
+
         <div>
           <p>Total Menu Items</p>
           <h2>{{ menu_items|length }}</h2>
@@ -55,17 +64,19 @@
 
       <div class="menu-stat-card">
         <div class="stat-icon green">✅</div>
+
         <div>
           <p>Available Items</p>
-          <h2>{{ menu_items|selectattr('is_available')|list|length }}</h2>
+          <h2>{{ menu_items|selectattr('available')|list|length }}</h2>
         </div>
       </div>
 
       <div class="menu-stat-card">
         <div class="stat-icon red">⛔</div>
+
         <div>
           <p>Unavailable Items</p>
-          <h2>{{ menu_items|rejectattr('is_available')|list|length }}</h2>
+          <h2>{{ menu_items|rejectattr('available')|list|length }}</h2>
         </div>
       </div>
     </section>
@@ -90,10 +101,11 @@
           id="menuSearch"
           placeholder="Search meals or categories..."
         />
+
         <span>🔍</span>
       </div>
 
-      <!-- Table -->
+      <!-- Menu Table -->
       <div class="menu-table-wrapper">
         <table class="admin-menu-table">
           <thead>
@@ -110,16 +122,21 @@
             {% for item in menu_items %}
 
             <tr class="menu-row">
+              <!-- Meal Information -->
               <td>
                 <div class="menu-food-info">
-                  {% if item.image %}
+                  {% if item.image_url %}
+
                   <img
-                    src="{{ item.image }}"
+                    src="{{ item.image_url }}"
                     alt="{{ item.name }}"
                     class="menu-food-image"
                   />
+
                   {% else %}
+
                   <div class="menu-food-placeholder">🍲</div>
+
                   {% endif %}
 
                   <div>
@@ -132,24 +149,32 @@
                 </div>
               </td>
 
+              <!-- Category -->
               <td>
-                <span class="category-badge"> {{ item.category }} </span>
+                <span class="category-badge"> {{ item.category.value }} </span>
               </td>
 
+              <!-- Price -->
               <td>
                 <strong class="menu-price">
                   ₦{{ "{:,.2f}".format(item.price) }}
                 </strong>
               </td>
 
+              <!-- Availability -->
               <td>
-                {% if item.is_available %}
+                {% if item.available %}
+
                 <span class="status-badge available"> Available </span>
+
                 {% else %}
+
                 <span class="status-badge unavailable"> Unavailable </span>
+
                 {% endif %}
               </td>
 
+              <!-- Actions -->
               <td>
                 <div class="menu-actions">
                   <!-- Edit -->
@@ -168,7 +193,7 @@
                       class="toggle-btn"
                       title="Change availability"
                     >
-                      {% if item.is_available %} 👁️ {% else %} 🚫 {% endif %}
+                      {% if item.available %} 👁️ {% else %} 🚫 {% endif %}
                     </button>
                   </form>
 
@@ -196,6 +221,7 @@
 
             {% else %}
 
+            <!-- Empty Menu -->
             <tr>
               <td colspan="5" class="empty-menu">
                 <div>
@@ -223,12 +249,17 @@
         <p>Enter the details of your new menu item.</p>
       </div>
 
-      <button class="modal-close" onclick="closeMenuModal()">&times;</button>
+      <button type="button" class="modal-close" onclick="closeMenuModal()">
+        &times;
+      </button>
     </div>
 
-    <form action="/admin/menu/add" method="POST">
+    <!-- Add Meal Form -->
+    <form action="{{ url_for('menu') }}" method="POST">
+      <!-- Meal Name -->
       <div class="form-group">
         <label>Meal Name</label>
+
         <input
           type="text"
           name="name"
@@ -237,43 +268,52 @@
         />
       </div>
 
+      <!-- Category -->
       <div class="form-group">
         <label>Category</label>
+
         <select name="category" required>
           <option value="">Select Category</option>
-          <option value="Rice">Rice</option>
-          <option value="Swallow">Swallow</option>
-          <option value="Soup">Soup</option>
-          <option value="Grills">Grills</option>
-          <option value="Drinks">Drinks</option>
-          <option value="Snacks">Snacks</option>
-          <option value="Others">Others</option>
+
+          <option value="RICE">Rice</option>
+          <option value="SWALLOW">Swallow</option>
+          <option value="SOUP">Soup</option>
+          <option value="GRILLS">Grills</option>
+          <option value="DRINKS">Drinks</option>
+          <option value="SNACKS">Snacks</option>
+          <option value="OTHERS">Others</option>
         </select>
       </div>
 
+      <!-- Price -->
       <div class="form-group">
         <label>Price (₦)</label>
+
         <input
           type="number"
           name="price"
           placeholder="Enter price"
-          min="0"
+          min="0.01"
           step="0.01"
           required
         />
       </div>
 
+      <!-- Image URL -->
       <div class="form-group">
         <label>Image URL</label>
+
         <input
-          type="text"
+          type="url"
           name="image"
           placeholder="Paste image link (optional)"
         />
       </div>
 
+      <!-- Description -->
       <div class="form-group">
         <label>Description</label>
+
         <textarea
           name="description"
           rows="3"
@@ -281,13 +321,16 @@
         ></textarea>
       </div>
 
+      <!-- Availability -->
       <div class="form-group availability-check">
         <label>
           <input type="checkbox" name="is_available" value="1" checked />
+
           Meal is available for orders
         </label>
       </div>
 
+      <!-- Buttons -->
       <div class="modal-buttons">
         <button type="button" class="cancel-btn" onclick="closeMenuModal()">
           Cancel
@@ -301,16 +344,20 @@
 
 <!-- JavaScript -->
 <script>
+  // Open modal
   function openMenuModal() {
     document.getElementById("menuModal").classList.add("show");
   }
 
+  // Close modal
   function closeMenuModal() {
     document.getElementById("menuModal").classList.remove("show");
   }
 
   // Search menu items
-  document.getElementById("menuSearch").addEventListener("input", function () {
+  const menuSearch = document.getElementById("menuSearch");
+
+  menuSearch.addEventListener("input", function () {
     const searchValue = this.value.toLowerCase();
 
     const rows = document.querySelectorAll(".menu-row");
@@ -318,11 +365,7 @@
     rows.forEach(function (row) {
       const rowText = row.innerText.toLowerCase();
 
-      if (rowText.includes(searchValue)) {
-        row.style.display = "";
-      } else {
-        row.style.display = "none";
-      }
+      row.style.display = rowText.includes(searchValue) ? "" : "none";
     });
   });
 

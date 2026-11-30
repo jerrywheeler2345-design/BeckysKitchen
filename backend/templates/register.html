@@ -41,8 +41,7 @@
   </body>
 </html> -->
 
-{% extends "base.html" %}
-{% block content %}
+{% extends "base.html" %} {% block content %}
 
 <div class="register-container">
   <div class="brand">
@@ -54,6 +53,15 @@
     <h2>Create Your Account</h2>
     <p>Fill in your details to get started.</p>
   </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %} {% if
+  messages %}
+  <div class="flash-messages">
+    {% for category, message in messages %}
+    <div class="flash-message {{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %} {% endwith %}
 
   <!-- {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
