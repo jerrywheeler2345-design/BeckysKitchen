@@ -1,288 +1,215 @@
-
 import os
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from flask_migrate import Migrate
 from werkzeug.security import check_password_hash, generate_password_hash
-from decorators import role_required
+from models import User, Meal, Order, Review, db
 from config import config_by_name
-from models import Meal, User, db
-from enums import MenuCategory, UserRole, OrderStatus
-
-
+from decorators import role_required
+from enums import UserRole, OrderStatus
+ 
 migrate = Migrate()
-
-
+ 
+ 
 def create_app(config_name='dev'):
     app = Flask(__name__)
-
     app.config.from_object(config_by_name[config_name])
-
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-
     db.init_app(app)
     migrate.init_app(app, db)
     return app
-
-
+ 
+ 
 app = create_app(os.environ.get('.env', 'dev'))
+ 
+ 
+# @app.route('/')
+# def index():
+#     if 'user_id' in session:
+#         if session.get('role') == 'ADMIN':
+#             return redirect(url_for('menu'))
+#         return redirect(url_for('catalog'))
+#     return redirect(url_for('login'))
 
+
+
+@app.route('/')
+def index():
+    if 'user_id' in session:
+
+        if session.get('role') == 'admin':
+            return redirect(url_for('menu'))
+
+        elif session.get('role') == 'customer':
+            return redirect(url_for('catalog'))
+
+    return redirect(url_for('login'))
+
+
+ 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if session.get('user_id'):
+        if session.get('role') == 'admin':
+            return redirect(url_for('menu'))
+        return redirect(url_for('catalog'))
+        
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+
+        user = User.query.filter_by(username=username).first()
+
+        if user and check_password_hash(user.password_hash, password):
+
+            # Save user information in session
+            session['user_id'] = user.id
+            session['username'] = user.username
+
+            # Convert Enum role to a normal string
+            role = user.role.value.lower()
+
+            session['role'] = role
+
+            print("Logged in role:", role)
+
+            # Redirect based on user role
+            if role == 'admin':
+                return redirect(url_for('menu'))
+
+            elif role == 'customer':
+                return redirect(url_for('catalog'))
+
+            else:
+                session.clear()
+                flash('Invalid user role.', 'error')
+                return redirect(url_for('login'))
+
+        flash('Invalid username or password.', 'error')
+
+    return render_template('login.html')
+
+ 
+# @app.route('/login', methods=['GET', 'POST'])
+# def login():
+#     if request.method == 'POST':
+#         username = request.form.get('username', '').strip()
+#         password = request.form.get('password', '')
+ 
+#         user = User.query.filter_by(username=username).first()
+#         if user:
+#             if check_password_hash(user.password_hash, password):
+#                 session['user_id'] = user.id
+#                 session['username'] = user.username
+#                 session['role'] = user.role
+#                 print(user.role)
+ 
+#                 if user.role == 'Admin':
+#                     return redirect(url_for('menu'))
+ 
+#                 return redirect(url_for('catalog'))
+#         flash('Invalid username or password.', 'error')
+#     return render_template('/login.html')
+ 
+ 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-   
     if request.method == 'POST':
         try:
             username = request.form.get('username')
-            password = request.form.get('password') or ''
-            role = request.form.get('role', 'customer')
+            password = request.form.get('password', '')
             email = request.form.get('email')
             name = request.form.get('name')
-
+            role = request.form.get('role', 'Customer')
+ 
             if User.query.filter_by(username=username).first():
-                flash('Username already exists', 'error')
-                return redirect(url_for('login'))
-
+                flash('Username already exists.', 'error')
+                return redirect(url_for('register'))
+ 
             new_user = User()
             new_user.username = username
             new_user.password_hash = generate_password_hash(password)
             new_user.role = role
             new_user.email = email
             new_user.name = name
-            
+ 
             db.session.add(new_user)
             db.session.commit()
             flash('Registration successful. Please log in.', 'success')
             return redirect(url_for('login'))
-        
+ 
         except Exception as e:
-            print(f'Error during registration: {e}')
+            print(f"Error during registration: {e}")
             db.session.rollback()
-            flash('cannot register user.', 'error')
-    return render_template('register.html')
-
-
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '')
-
-        user = User.query.filter_by(username=username).first()
-        if user:
-            if check_password_hash(user.password_hash, password):
-                session['user_id'] = user.id
-                session['username'] = user.username
-                session['role'] = user.role.value
-
-                if user.role == 'admin':
-                    return redirect(url_for('menu'))
-
-                return redirect(url_for('catalog'))
-            flash('Invalid username or password', 'error')
-        else:
-            flash('Invalid username or password', 'error')
-    return render_template('/login.html')
-
+            flash('Cannot register user.', 'error')
+    return render_template('/register.html')
+ 
+ 
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect(url_for('login'))
-
-if __name__ == '__main__':
-    app.run(port=5000)
-
+ 
+ 
 @app.route('/catalog')
 @role_required('customer', 'admin')
 def catalog():
-   
+    meals = Meal.query.all()
+ 
     return render_template(
-        'customer/catalog.html'
-        )
-
-# @app.route('/menu', methods=['GET', 'POST'])
-# @role_required('admin')
-# def menu():
-#     if request.method == 'POST':
-#         try:
-#             name = request.form.get('name')
-#             category = request.form.get('category')
-#             price = float(request.form.get('price'))
-#               # image = request.form.get('image', '')
-#             description = request.form.get('description')
-
-#             if Meal.query.filter_by(name=name).first():
-#                     flash('Meal already exists', 'error')
-#                     return redirect(url_for('menu'))
-
-#             new_meal = Meal()
-#             new_meal.name = name
-#             new_meal.category = category
-#             new_meal.price = price
-#             new_meal.description = description
-    
-#             db.session.add(new_meal)
-#             db.session.commit() 
-#             flash('Meal added successfully.', 'success')
-#             return redirect(url_for('menu'))
-#         except Exception as e:
-#             print(f'Error during meal addition: {e}')
-#             db.session.rollback()
-#             flash('Failed to add meal.', 'error')
-   
-#     return render_template(
-#         'admin/menu.html'
-#         )
-
+        'customer/catalog.html',
+        meals = meals,
+    )
+ 
+ 
 @app.route('/menu', methods=['GET', 'POST'])
 @role_required('admin')
 def menu():
-
-    if request.method == 'POST':
+    meals = Meal.query.all()
+    orders = Order.query.all()
+    customers = User.query.filter_by(role='customer').all()
+    revenues = db.session.query(db.func.sum(Order.total_price)).scalar() or 0
+    order_pending = Order.query.filter_by(status='Pending').count()
+    order_completed = Order.query.filter_by(status='Completed').count()
+ 
+    if request.method == "POST":
         try:
-            name = request.form.get('name').strip()
-            category_name = request.form.get('category')
-            price = float(request.form.get('price'))
-            description = request.form.get('description')
-            image_url = request.form.get('image', '').strip()
-
-            category = MenuCategory[category_name]
-
-            new_meal = Meal(
-                name=name,
-                category=category,
-                price=price,
-                description=description,
-                image_url=image_url,
-                available=request.form.get('is_available') == '1'
-            )
-
+            name = request.form.get('name')
+            price = request.form.get('price')
+            category = request.form.get('category')
+            description = request.form.get('description', '')
+            is_available = "available" in request.form
+            # img_url = request.form.get('image', '')
+ 
+            if Meal.query.filter_by(name=name).first():
+                flash('Meal already exists.', 'error')
+                return redirect(url_for('menu'))
+ 
+            new_meal = Meal()
+            new_meal.name = name
+            new_meal.price = price
+            new_meal.category = category
+            new_meal.description = description
+            new_meal.available = is_available
+ 
             db.session.add(new_meal)
             db.session.commit()
-
-            flash('Meal added successfully!', 'success')
-
-            return redirect(url_for('menu'))
-
+            flash('Meal added successfully.', 'success')
+            return redirect(url_for('menu'))   
+ 
         except Exception as e:
+            print(f"Error adding meal: {e}")
             db.session.rollback()
-            print(f'Error adding meal: {e}')
-            flash('Failed to add meal.', 'error')
-
-    # GET ALL MEALS FROM MYSQL
-    menu_items = Meal.query.order_by(Meal.id.desc()).all()
-
+            flash('Cannot add new meal.', 'error')
+ 
     return render_template(
-        'admin/menu.html',
-        menu_items=menu_items
+        'admin/menu.html', 
+        meals=meals,
+        orders = orders,
+        customers = customers,
+        revenues = revenues,
+        order_pending = order_pending,
+        order_completed = order_completed
     )
-
+ 
 if __name__ == '__main__':
     app.run(port=5000)
-
-# import os
-
-# from flask import (
-#     Flask,
-#     flash,
-#     redirect,
-#     render_template,
-#     request,
-#     session,
-#     url_for
-# )
-
-# from flask_migrate import Migrate
-# from werkzeug.security import check_password_hash, generate_password_hash
-
-# from config import config_by_name
-# from models import User, db
-
-
-# migrate = Migrate()
-
-
-# def create_app(config_name='dev'):
-#     app = Flask(__name__)
-
-#     app.config.from_object(config_by_name[config_name])
-
-#     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-
-#     db.init_app(app)
-#     migrate.init_app(app, db)
-
-#     return app
-
-
-# app = create_app(os.environ.get('.env', 'dev'))
-
-
-# @app.route('/register', methods=['GET', 'POST'])
-# def register():
-
-#     if request.method == 'POST':
-#         try:
-#             username = request.form.get('username')
-#             password = request.form.get('password') or ''
-#             role = request.form.get('role', 'customer')
-#             email = request.form.get('email')
-#             name = request.form.get('name')
-
-#             if User.query.filter_by(username=username).first():
-#                 flash('Username already exists', 'error')
-#                 return redirect(url_for('login'))
-
-#             new_user = User()
-#             new_user.username = username
-#             new_user.password_hash = generate_password_hash(password)
-#             new_user.role = role
-#             new_user.email = email
-#             new_user.name = name
-
-#             db.session.add(new_user)
-#             db.session.commit()
-
-#             flash('Registration successful. Please log in.', 'success')
-#             return redirect(url_for('login'))
-
-#         except Exception as e:
-#             print(f'Error during registration: {e}')
-#             db.session.rollback()
-#             flash('cannot register user.', 'error')
-#             return render_template('register.html')
-
-#     return render_template('register.html')
-
-
-# @app.route('/login', methods=['GET', 'POST'])
-# def login():
-
-#     if request.method == 'POST':
-#         username = request.form.get('username', '').strip()
-#         password = request.form.get('password', '')
-
-#         user = User.query.filter_by(username=username).first()
-
-#         if user:
-#             if check_password_hash(user.password, password):
-#                 session['user_id'] = user.id
-#                 session['username'] = user.username
-#                 session['role'] = user.role
-
-#                 if user.role == 'admin':
-#                     return redirect(url_for('admin.menu'))
-
-#                 return redirect(url_for('customer.catalog'))
-
-#             flash('Invalid username or password', 'error')
-
-#     return render_template('login.html')
-
-
-# @app.route('/logout')
-# def logout():
-#     session.clear()
-#     return redirect(url_for('login'))
-
-
-# if __name__ == '__main__':
-#     app.run(port=5000)

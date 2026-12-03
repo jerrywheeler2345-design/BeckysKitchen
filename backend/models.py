@@ -34,6 +34,7 @@ class Order(db.Model):
     total_price = db.Column(db.Float, nullable=False)
     status = db.Column(db.Enum(OrderStatus), default=OrderStatus.PENDING)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User', back_populates='orders', lazy=True)
     items = db.relationship(
         'OrderItem', backref='order', lazy=True, cascade='all, delete-orphan'
     )
