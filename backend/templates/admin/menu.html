@@ -1,7 +1,5 @@
-{% extends "base.html" %}
-{% block title %}{% endblock %}
-{% block content %}
-< class="admin-wrapper">
+{% extends "base.html" %} {% block title %}{% endblock %} {% block content %}
+<div class="admin-wrapper">
   <!-- Sidebar Navigation -->
   <aside class="admin-sidebar">
     <ul class="sidebar-menu">
@@ -13,16 +11,11 @@
   </aside>
  
   <!-- Main Dashboard Area -->
-  < class="admin-main">
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }}">
-            {{ message }}
-          </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
+  <main class="admin-main">
+    {% with messages = get_flashed_messages(with_categories=True) %} {% if
+    messages %} {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %} {% endif %} {% endwith %}
     <header class="dashboard-header">
       <h1>Admin Dashboard</h1>
       <a href="#add-meal-modal" class="btn-primary">+ Add New Meal</a>
@@ -32,7 +25,9 @@
     <section class="stats-grid">
       <div class="stat-card">
         <h3>Total Revenue</h3>
-        <p class="stat-number success">₦{{ "{:,.2f}".format(revenues | default(0)) }}</p>
+        <p class="stat-number success">
+          ₦{{ "{:,.2f}".format(revenues | default(0)) }}
+        </p>
       </div>
       <div class="stat-card">
         <h3>Active Menu Items</h3>
@@ -68,10 +63,9 @@
             <tr>
               <td>#{{ order.id }}</td>
               <td>{{ order.user.name | capitalize }}</td>
-              <td>
-                {% for item in order.items %}
-                {{ item.meal.name }} * {{ item.quantity }} <br>
-              {% endfor %}
+              <td>{% for item in order.items %}
+                     {{item.meal.name}} * {{item.quantity}}<br>
+                  {% endfor %}
               </td>
               <td>₦{{ "{:,.2f}".format(order.total_price) | default(0) }}</td>
               <td>
@@ -80,12 +74,18 @@
                 </span>
               </td>
               <td>
-                <form action="" method="POST" class="inline-form">
+                <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="POST" class="inline-form">
                   <select name="status" onchange="this.form.submit()">
-                    <option value="Pending" {% if order.status == 'Pending' %}selected{% endif %}>Pending</option>
-                   <!-- <option value="Processing" {% if order.status == 'Processing' %}selected{% endif %}>Processing</option> -->
-                    <option value="Completed" {% if order.status == 'Completed' %}selected{% endif %}>Completed</option>
-                    <option value="Cancelled" {% if order.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                    <option value="Pending" {% if order.status=="Pending" %}selected{% endif %}>
+                      Pending
+                    </option>
+                    <option value="Processing" {% if order.status == 'Processing' %}selected{% endif %}>Processing</option>
+                    <option value="Completed" {% if order.status=="Completed" %}selected{% endif %}>
+                      Completed
+                    </option>
+                    <option value="Cancelled" {% if order.status=="Cancelled" %}selected{% endif %}>
+                      Cancelled
+                    </option>
                   </select>
                 </form>
               </td>
@@ -99,45 +99,82 @@
         </table>
       </div>
     </section>
-  
-    <!-- Customer Table -->
-    <section id="orders-section" class="dashboard-section">
-      <h2>Customer Order</h2>
-      <div class="table-responsive">
+ 
+       <!-- Customers Table -->
+ 
+<!-- Customers Table -->
+<section id="users-section" class="dashboard-section">
+    <h2>Recent Customers</h2>
+ 
+    <div class="table-responsive">
         <table class="data-table">
-          <thead>
-            <tr>
-              <th>Customer ID</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Join Date</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for customer in customers %}
-            <tr>
-              <td>#{{ customer.id }}</td>
-              <td>{{ customer.name | capitalize }}</td>
-              <td>{{ customer.email }}</td>
-              <td>{{ customer.phone }}</td>
-              <td>{{ customer.created_at.strftime('%Y-%m-%d') }}</td>
-              <td>
-               
-              </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="6" class="empty-state">No customers found.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Account Status</th>
+                    <th>Join Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+ 
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <td>#{{ customer.id }}</td>
+                    <td>{{ customer.name | capitalize }}</td>
+                    <td>{{ customer.email }}</td>
+                    <td>{{ customer.phone or 'N/A' }}</td>
+ 
+                    <td>
+                        {% set status = customer.status.name if customer.status else 'ACTIVE' %}
+ 
+                        <span class="badge status-{{ status | lower }}">
+                            {{ status | capitalize }}
+                        </span>
+                    </td>
+ 
+                    <td>
+                        {{ customer.created_at.strftime('%Y-%m-%d') if customer.created_at else 'N/A' }}
+                    </td>
+ 
+                    <td>
+                        <form
+                            action="{{ url_for('update_customer_status', customer_id=customer.id) }}"
+                            method="POST"
+                        >
+                            <select name="status" onchange="this.form.submit()">
+                                <option value="ACTIVE" {% if status == 'ACTIVE' %}selected{% endif %}>
+                                    Active
+                                </option>
+ 
+                                <option value="DORMANT" {% if status == 'DORMANT' %}selected{% endif %}>
+                                    Dormant
+                                </option>
+ 
+                                <option value="BLOCKED" {% if status == 'BLOCKED' %}selected{% endif %}>
+                                    Blocked
+                                </option>
+                            </select>
+                        </form>
+                    </td>
+                </tr>
+ 
+                {% else %} 
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        No customers found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
         </table>
-      </div>
-    </section>
-  </main>
-</div>
+    </div>
+</section>
+ 
+ 
  
 <!-- Add New Meal Modal -->
 <div id="add-meal-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -150,23 +187,27 @@
     <form action="/menu" method="POST" enctype="multipart/form-data">
       <label for="meal-name">Meal Name</label>
       <input type="text" id="meal-name" name="name" placeholder="e.g., Jollof Rice & Grilled Chicken" required />
-
+ 
       <label for="meal-price">Price (₦)</label>
       <input type="number" id="meal-price" name="price" step="0.01" min="0" placeholder="2500" required />
  
       <label for="meal-category">Category</label>
       <select id="meal-category" name="category" required>
         <option value="" selected>--Select--</option>
-        <option value="MainDish">Main Dish</option>
-        <option value="Swallow">Swallow & Soup</option>
-        <option value="Snacks">Sides & Snacks</option>
+        <option value="RiceDishes">Rice Dishes</option>
+        <option value="Soups">Soups</option>
+        <option value="Swallow">Swallow</option>
+        <option value="Grills">Grills</option>
+        <option value="Pasta">Pasta</option>
         <option value="Drinks">Drinks</option>
+        <option value="Desserts">Desserts</option>
+        <option value="Others">Others</option>
       </select>
  
       <label for="meal-desc">Description</label>
       <textarea id="meal-desc" name="description" rows="3" placeholder="Short description of the meal..."></textarea>
  
-      <label for="meal-image">Meal Image (PNG, JPG, GIF)</label> 
+      <label for="meal-image">Meal Image (PNG, JPG, GIF)</label>
       <input type="file" id="meal-image" name="image" accept="image/*" />
  
       <div class="meal-status">

@@ -1,15 +1,10 @@
 {% extends "base.html" %} {% block title %}{% endblock %} {% block content %}
 <div class="dashboard-layout">
   <section>
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }}">
-            {{ message }}
-          </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
+    {% with messages = get_flashed_messages(with_categories=True) %} {% if
+    messages %} {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %} {% endif %} {% endwith %}
     <header class="dashboard-header">
       <h2>Available Menu</h2>
     </header>
@@ -21,20 +16,126 @@
         <h3>{{ m.name }}</h3>
         <p>{{ m.description }}</p>
         <p><strong>${{ "%.2f"|format(m.price) }}</strong></p>
+        {% if session.get('role') == 'admin' %}
+ 
+        <a class="btn-primary" href="#edit-meal-model_{{m.id}}"> EDIT </a>
+ 
+        <form
+          action="{{ url_for('delete_menu', menu_id=m.id)}}"
+          method="POST"
+          class="inline-form"
+        >
+          <button class="btn-primary" onclick="this.form.submit()">
+            DELETE
+          </button>
+        </form>
+        {% else %}
         <button
           class="btn-primary"
-          onclick="addToCart('{{ m.id }}', '{{ m.name }}', '{{ m.price }}')"
+          onclick="addToCart('{{ m.id }}', '{{ m.name }}',
+'{{ m.price }}')"
         >
           Add to Cart
         </button>
+ 
+        {% endif %}
         <div
           style="
             margin-top: 1rem;
             border-top: 1px solid #e2e8f0;
             padding-top: 0.5rem;
           "
-        >
+        ></div>
+      </div>
+      <!-- Add Edit Meal Modal -->
+      <div
+        id="edit-meal-model_{{m.id}}"
+        class="modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-box">
+          <div class="modal-header">
+            <h2 id="modal-title">Edit Meal</h2>
+            <a href="#" class="modal-close" aria-label="Close modal">&times;</a>
+          </div>
  
+          <div>
+            <img src="{{m.image_url}}" alt="{{m.name}}" class="meal-img" />
+            <label for="meal-image">Meal Image (PNG, JPG, GIF)</label>
+            <input type="file" id="meal-image" name="image" accept="image/*" />
+          </div>
+ 
+          <form action="{{ url_for('edit_menu', menu_id=m.id) }}" method="POST" enctype="multipart/form-data">
+            <label for="meal-name">Meal Name</label>
+            <input
+              type="text"
+              id="meal-name"
+              name="name"
+              value="{{m.name}}"
+              placeholder="e.g., Jollof Rice & Grilled Chicken"
+              required
+            />
+ 
+            <label for="meal-price">Price (₦)</label>
+            <input
+              type="number"
+              id="meal-price"
+              name="price"
+              step="0.01"
+              min="0"
+              value="{{m.price}}"
+              placeholder="2500"
+              required
+            />
+ 
+            <label for="meal-category">Category</label>
+            <select id="meal-category" name="category" required>
+              <option value=""> --Select-- </option>
+              <option value="RiceDishes"> {% if m.category =="RiceDishes" %} checked {% endif %}>Rice Dishes</option>
+              <option value="Soups"{% if m.category.value =="Soups" %} selected {% endif %}>Soups</option>
+              <option value="Swallow"{% if m.category.value =="Swallow" %} selected {% endif %}>Swallow</option>
+              <option value="Grills"{% if m.category.value =="Grills" %} selected {% endif %}>Grills</option>
+              <option value="Pasta"{% if m.category.value =="Pasta" %} selected {% endif %}>Pasta</option>
+              <option value="Drinks"{% if m.category.value =="Drinks" %} selected {% endif %}>Drinks</option>
+              <option value="Desserts"{% if m.category.value =="Desserts" %} selected {% endif %}>Desserts</option>
+              <option value="Others"{% if m.category.value =="Others" %} selected {% endif %}>Others</option>
+            </select>
+ 
+            <label for="meal-desc">Description</label>
+            <textarea
+              id="meal-desc"
+              name="description"
+              rows="3"
+              placeholder="Short description of the meal..."
+              {{m.description}}
+            ></textarea>
+ 
+            <div class="meal-status">
+              <label for="meal-status">Available for Order</label>
+              <input
+                type="checkbox"
+                id="meal-status"
+                name="available"
+                {%
+                if
+                m.available
+                %}
+                checked
+                {%
+                endif
+                %}
+              />
+            </div>
+ 
+            <div class="modal-footer">
+              <a href="#" class="btn-secondary">Cancel</a>
+              <button type="submit" class="btn-primary modal-close">
+                Update Meal
+              </button>
+            </div>
+          </form>
         </div>
       </div>
       {% endfor %}
@@ -67,4 +168,5 @@
     </div>
   </aside>
 </div>
+ 
 {% endblock %}
